@@ -171,30 +171,32 @@ const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/
 const filtRec=()=>{const q=norm(RQ).split(/\s+/).filter(Boolean);if(!q.length)return S.recipes;return S.recipes.filter(r=>{const h=norm(r.name+' '+r.items.map(i=>(ing(i.ing)||{}).name||'').join(' '));return q.every(t=>h.includes(t))})};
 const persSheet=()=>{const r=rec(pk.id),k=pk.key;return `<h1>Za koliko oseb?</h1><div class="card"><b>${esc(r.name)}</b><div class="mu">${DAYS[parseInt(k)]}, ${k.endsWith('l')?'kosilo':'večerja'} · recept je za ${r.servings} por.</div></div><div class="step"><button class="stb" data-a="pm" data-v="-1" aria-label="Manj"><i data-lucide="minus"></i></button><div class="stn"><span id="pn">${pk.n}</span><small>oseb</small></div><button class="stb" data-a="pm" data-v="1" aria-label="Več"><i data-lucide="plus"></i></button></div><button class="btn" data-a="pconf"><i data-lucide="check"></i>Potrdi</button><div style="height:10px"></div><button class="btn sec" data-a="close">Prekliči</button>`};
 const ic=()=>{try{lucide.createIcons()}catch(e){}};
-let SAMPLE=null,scanMsg='';
-try{claude.use('sample').then(s=>{SAMPLE=s}).catch(()=>{})}catch(e){}
+let scanMsg='';
+const gk=()=>{try{return localStorage.getItem('obroki-gk')||''}catch(e){return ''}};
 const note=(t,c,i)=>`<div class="note ${c||''}"><i data-lucide="${i||'info'}"${i==='loader-2'?' class="spin"':''}></i><span>${t}</span></div>`;
-const scanUI=()=>`${SAMPLE?`<button class="btn scanbtn" data-a="scan"><i data-lucide="scan-line"></i>Skeniraj recept iz slike/PDF-ja</button><input id="scanf" type="file" accept="image/*,application/pdf" hidden>`:''}${scanMsg}`;
-const settingsSheet=()=>`<h1>Nastavitve</h1><div class="card"><div class="row"><span class="ico"><i data-lucide="sparkles"></i></span><div class="sp"><b>Skeniranje receptov</b><div class="bs"><span class="badge ${SAMPLE?'b-gr':'b-gy'}"><i data-lucide="${SAMPLE?'check':'x'}"></i>${SAMPLE?'Na voljo':'Ni na voljo'}</span></div></div></div><p class="mu" style="margin:14px 0 0">API ključa ni treba vnašati. Objavljena stran iz varnostnih razlogov ne more neposredno klicati Anthropic API-ja, ključ v brskalniku pa bi bil izpostavljen. Skeniranje zato uporablja vgrajeno Claudovo povezavo prek tvojega Claude računa: ob prvi uporabi te Claude vpraša za dovoljenje, poraba pa se šteje v tvojo Claude omejitev. Funkcija je na voljo, ko stran odpreš v Claudu.</p></div>${hhCard()}<button class="btn sec" data-a="close">Zapri</button>`;
-const loadJs=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
-async function pdfToImages(file){
-  const B='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
-  if(!window.pdfjsLib){await loadJs(B+'pdf.min.js');await loadJs(B+'pdf.worker.min.js').catch(()=>{});pdfjsLib.GlobalWorkerOptions.workerSrc=B+'pdf.worker.min.js'}
-  const doc=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;const out=[];
-  for(let p=1;p<=Math.min(doc.numPages,4);p++){const pg=await doc.getPage(p),vp=pg.getViewport({scale:1.6}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;out.push(await new Promise(r=>c.toBlob(r,'image/jpeg',.85)))}
-  return out;
-}
-const scanErr=e=>({not_granted:'Dovoljenje za uporabo Clauda ni bilo odobreno.',rate_limited:'Dosežena je omejitev uporabe. Poskusi kasneje.',image_rejected:'Datoteke ni mogoče prebrati. Poskusi drugo sliko.',images_unavailable:'Ta pogled ne podpira pošiljanja slik.',invalid_json:'Recepta ni bilo mogoče razbrati. Poskusi z bolj jasno sliko.',refused:'Claude te datoteke ni mogel obdelati.',session_expired:'Seja je potekla. Prijavi se znova.'}[e&&e.code]||'Analiza ni uspela. Poskusi znova.');
+const scanUI=()=>`<button class="btn scanbtn" data-a="scan"><i data-lucide="scan-line"></i>Skeniraj recept iz slike/PDF-ja</button><input id="scanf" type="file" accept="image/*,application/pdf" hidden>${scanMsg}`;
+const settingsSheet=()=>`<h1>Nastavitve</h1><div class="card"><div class="row"><span class="ico"><i data-lucide="sparkles"></i></span><div class="sp"><b>Skeniranje receptov</b><div class="bs"><span class="badge ${gk()?'b-gr':'b-gy'}"><i data-lucide="${gk()?'check':'x'}"></i>${gk()?'Ključ shranjen':'Ključ ni vnesen'}</span></div></div></div><label>Google Gemini API ključ</label><input id="gk" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="AIza\u2026" value="${esc(gk())}"><p class="mu" style="margin:10px 0 14px">Ključ je shranjen samo v tem brskalniku. Brezplačen ključ dobiš na aistudio.google.com/apikey. Slika ali PDF recepta se pošlje Googlu v analizo.</p><button class="btn" data-a="savekey"><i data-lucide="check"></i>Shrani ključ</button>${gk()?'<div style="height:10px"></div><button class="btn dg" data-a="delkey">Odstrani ključ</button>':''}</div>${hhCard()}<button class="btn sec" data-a="close">Zapri</button>`;
+const fileB64=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(f)});
+const scanFail=m=>{scanMsg=note(esc(m),'err','alert-circle');if(draft)openSheet(recForm())};
+const GEM='https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
 async function scan(file){
-  if(!SAMPLE||!file||!draft)return;
-  scanMsg=note('Analiziram recept …','','loader-2');openSheet(recForm());
+  if(!file||!draft)return;
+  const key=gk(),mime=file.type||'';
+  if(!key)return scanFail('Najprej vnesi Google Gemini API ključ v Nastavitvah (zobnik).');
+  if(!/^image\/(jpeg|png|webp|heic|heif)$/.test(mime)&&mime!=='application/pdf')return scanFail('Podprte so datoteke JPG, PNG, WEBP in PDF.');
+  if(file.size>14*1024*1024)return scanFail('Datoteka je prevelika (največ 14 MB).');
+  scanMsg=note('Analiziram recept \u2026','','loader-2');openSheet(recForm());
   try{
-    let imgs;
-    try{imgs=file.type==='application/pdf'?await pdfToImages(file):[file]}catch(e){scanMsg=note('PDF-ja ni bilo mogoče prebrati. Poskusi s posnetkom zaslona ali fotografijo.','err','alert-circle');openSheet(recForm());return}
-    try{const l=await SAMPLE.limits();const mx=l&&l.images&&l.images.maxCount;if(mx)imgs=imgs.slice(0,mx)}catch(e){}
     const known=S.ings.map(i=>({id:i.id,name:i.name,unit:i.unit,cat:i.cat}));
-    const prompt=`Na priloženi sliki (slikah) je kuharski recept. Izlušči ga in odgovori SAMO z veljavnim JSON objektom (brez markdowna) v obliki:\n{"name":string,"servings":number,"steps":string,"items":[{"ingId":string|null,"name":string,"qty":number,"unit":"g"|"ml"|"kos"|"žlica","cat":"Zelenjava/Sadje"|"Mlečni izdelki"|"Meso/Ribe"|"Shramba"|"Ostalo"}]}\nPravila:\n- Vse besedilo v slovenščini (po potrebi prevedi).\n- servings: število porcij; če ni navedeno, 2.\n- steps: postopek priprave, vsak korak v svoji vrstici, oštevilčen.\n- items: vsaka sestavina s količino. Če ustreza kateri od mojih obstoječih sestavin, v ingId vpiši njen id, qty pa pretvori v enoto te sestavine. Če je ni na seznamu, ingId=null, name=kratko osnovno ime (npr. moka), izberi najprimernejšo enoto in kategorijo.\n- Pretvorbe: kg v g (x1000), dag v g (x10), l v ml (x1000), dl v ml (x100), žlička v ml (x5). Za ščep ali po okusu: qty 0.\nMoje obstoječe sestavine: ${JSON.stringify(known)}`;
-    const r=await SAMPLE.json(prompt,{images:imgs,model:'claude-sonnet-4-6',modelTier:'default'});
+    const prompt=`V priloženi datoteki je kuharski recept. Izlušči ga in odgovori SAMO z veljavnim JSON objektom v obliki:\n{"name":string,"servings":number,"steps":string,"items":[{"ingId":string|null,"name":string,"qty":number,"unit":"g"|"ml"|"kos"|"žlica","cat":"Zelenjava/Sadje"|"Mlečni izdelki"|"Meso/Ribe"|"Shramba"|"Ostalo"}]}\nPravila:\n- Vse besedilo v slovenščini (po potrebi prevedi).\n- servings: število porcij; če ni navedeno, 2.\n- steps: postopek priprave, vsak korak v svoji vrstici, oštevilčen.\n- items: vsaka sestavina s količino. Če ustreza kateri od mojih obstoječih sestavin, v ingId vpiši njen id, qty pa pretvori v enoto te sestavine. Če je ni na seznamu, ingId=null, name=kratko osnovno ime (npr. moka), izberi najprimernejšo enoto in kategorijo.\n- Pretvorbe: kg v g (x1000), dag v g (x10), l v ml (x1000), dl v ml (x100), žlička v ml (x5). Za ščep ali po okusu: qty 0.\nMoje obstoječe sestavine: ${JSON.stringify(known)}`;
+    const res=await fetch(GEM,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:mime,data:await fileB64(file)}}]}],generationConfig:{responseMimeType:'application/json',temperature:0.1,thinkingConfig:{thinkingBudget:0}}})});
+    if(!res.ok){let m='';try{m=(await res.json()).error.message||''}catch(e){}throw{status:res.status,message:m}}
+    const j=await res.json();
+    const txt=((j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[]).map(x=>x.text||'').join('');
+    if(!txt)throw{code:'empty'};
+    let r;try{r=JSON.parse(txt.replace(/```json|```/g,'').trim())}catch(e){throw{code:'json'}}
+    if(Array.isArray(r))r=r[0];
+    if(!r||typeof r!=='object')throw{code:'json'};
     if(!draft)return;
     const d=draft,added=[];
     if(r.name)d.name=String(r.name);
@@ -206,7 +208,10 @@ async function scan(file){
       return{ing:g.id,qty:Number(x.qty)||''}});
     scanMsg=note('Recept je prebran. Preveri polja pred shranjevanjem.'+(added.length?'<br>Nove sestavine v seznamu: '+added.map(esc).join(', ')+'.':''),'','check-circle');
     render();openSheet(recForm());
-  }catch(e){scanMsg=note(esc(scanErr(e)),'err','alert-circle');if(draft)openSheet(recForm())}
+  }catch(e){
+    const st=e&&e.status,m=(e&&e.message)||'';
+    scanFail(/API key|API_KEY/i.test(m)||st===401||st===403?'Ključ ni veljaven ali nima dovoljenja. Preveri ga v Nastavitvah.':st===429?'Dosežena je omejitev uporabe Gemini. Poskusi kasneje.':st===413?'Datoteka je prevelika.':e&&e.code==='json'?'Recepta ni bilo mogoče razbrati. Poskusi z bolj jasno datoteko.':e&&e.code==='empty'?'Gemini ni vrnil rezultata. Poskusi z drugo datoteko.':'Analiza ni uspela. Preveri povezavo in poskusi znova.');
+  }
 }
 document.addEventListener('change',e=>{if(e.target.id==='scanf'){const f=e.target.files[0];e.target.value='';scan(f)}});
 document.addEventListener('input',e=>{if(e.target.id==='rq'){RQ=e.target.value;const l=document.getElementById('rl');if(l){l.innerHTML=recList();ic()}}});
@@ -297,6 +302,8 @@ document.addEventListener('click',e=>{
   if(a==='back'){draft?openSheet(recForm()):closeSheet();return}
   if(a==='scan'){const f=document.getElementById('scanf');if(f)f.click();return}
   if(a==='settings'){openSheet(settingsSheet());return}
+  if(a==='savekey'){const v=document.getElementById('gk').value.trim();try{v?localStorage.setItem('obroki-gk',v):localStorage.removeItem('obroki-gk')}catch(e){}openSheet(settingsSheet());return}
+  if(a==='delkey'){try{localStorage.removeItem('obroki-gk')}catch(e){}openSheet(settingsSheet());return}
   if(a==='leave'){try{localStorage.removeItem('obroki-hh');localStorage.removeItem('obroki-v1')}catch(e){}location.reload();return}
   if(a==='tab'){S.tab=v;render();scrollTo(0,0);app.classList.remove('enter');void app.offsetWidth;app.classList.add('enter')}
   else if(a==='close')closeSheet();

@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Obroki in nakupi</title>
+<meta name="theme-color" content="#FAF9F6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1a1613" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Obroki">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<style>
+:root{--bg:#f6f7f4;--card:#fff;--tx:#1d2420;--mu:#6b756e;--ac:#2f8f5b;--act:#fff;--bd:#e3e7e1;--dg:#c0392b;--sh:0 1px 3px rgba(0,0,0,.08);color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141815;--card:#1e2420;--tx:#eef2ee;--mu:#9aa59d;--ac:#4cc08a;--act:#0c1a12;--bd:#2f3832;--dg:#ef6b5c;--sh:none;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#141815;--card:#1e2420;--tx:#eef2ee;--mu:#9aa59d;--ac:#4cc08a;--act:#0c1a12;--bd:#2f3832;--dg:#ef6b5c;--sh:none;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:96px}
+main{max-width:560px;margin:0 auto;padding:16px}
+h1{font-size:26px;margin:4px 0 14px}
+h3{font-size:14px;text-transform:uppercase;letter-spacing:.05em;color:var(--mu);margin:20px 0 8px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;box-shadow:var(--sh);padding:14px 16px;margin-bottom:10px}
+.row{display:flex;align-items:center;gap:10px}
+.sp{flex:1;min-width:0}
+.mu{color:var(--mu);font-size:14px}
+.btn{display:block;width:100%;min-height:54px;border:0;border-radius:14px;background:var(--ac);color:var(--act);font:600 17px inherit;font-family:inherit;padding:12px 16px;cursor:pointer}
+.btn.sec{background:transparent;color:var(--ac);border:2px solid var(--ac)}
+.btn.dg{background:transparent;color:var(--dg);border:2px solid var(--dg)}
+.btn.sm{min-height:44px;width:auto;font-size:15px;padding:8px 14px}
+input,select,textarea{width:100%;min-height:50px;border:2px solid var(--bd);border-radius:12px;background:var(--card);color:var(--tx);font:inherit;padding:10px 12px}
+textarea{min-height:100px}
+label{display:block;font-size:14px;color:var(--mu);margin:12px 0 4px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--bd);display:flex;padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+nav button{flex:1;border:0;background:none;color:var(--mu);font:600 12px inherit;font-family:inherit;padding:10px 2px 8px;min-height:62px;cursor:pointer}
+nav button b{display:block;font-size:24px;line-height:1.1}
+nav button.on{color:var(--ac)}
+.day{margin-bottom:12px}
+.slot{display:flex;align-items:center;gap:10px;width:100%;min-height:54px;text-align:left;border:2px dashed var(--bd);border-radius:12px;background:none;color:var(--tx);font:inherit;padding:8px 12px;margin-top:8px;cursor:pointer}
+.slot.f{border-style:solid;background:color-mix(in srgb,var(--ac) 12%,transparent)}
+.slot small{color:var(--mu);min-width:62px}
+#sh{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;z-index:10}
+#sh.o{display:flex}
+#sh>div{background:var(--bg);width:100%;max-width:560px;margin:0 auto;max-height:92%;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(24px + env(safe-area-inset-bottom,0px))}
+.chk{display:flex;align-items:center;gap:14px;min-height:56px;width:100%;border:0;background:none;color:var(--tx);font:inherit;text-align:left;padding:6px 0;cursor:pointer;border-bottom:1px solid var(--bd)}
+.box{width:28px;height:28px;border-radius:8px;border:2px solid var(--mu);flex:none;display:grid;place-items:center;font-weight:700;color:var(--act)}
+.done .box{background:var(--ac);border-color:var(--ac)}
+.done span.t{text-decoration:line-through;color:var(--mu)}
+.irow{display:grid;grid-template-columns:1fr 84px 44px;gap:8px;margin-bottom:8px;align-items:center}
+.x{min-height:44px;border:0;background:none;color:var(--dg);font-size:22px;cursor:pointer}
+.empty{text-align:center;color:var(--mu);padding:30px 10px}
+.tag{display:inline-block;font-size:12px;background:var(--bd);border-radius:20px;padding:2px 10px;margin-right:6px}
+:root{--bg:#FAF9F6;--card:#fff;--tx:#2b2622;--mu:#8a8178;--ac:#b9532e;--act:#fff;--bd:#eee9e2;--dg:#c0392b;--sh:0 2px 14px rgba(90,55,30,.07);--r:22px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1a1613;--card:#25201c;--tx:#f4eee8;--mu:#a69b90;--ac:#e8855c;--act:#2a1408;--bd:#372f29;--dg:#ef6b5c;--sh:none}}
+:root[data-theme="dark"]{--bg:#1a1613;--card:#25201c;--tx:#f4eee8;--mu:#a69b90;--ac:#e8855c;--act:#2a1408;--bd:#372f29;--dg:#ef6b5c;--sh:none}
+body{font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:120px}
+main{padding:20px 18px}
+h1{font-family:Fraunces,Georgia,serif;font-size:32px;letter-spacing:-.02em;margin:6px 0 18px}
+h3{text-transform:none;letter-spacing:0;font-size:inherit;margin:24px 0 10px}
+.card{border-radius:var(--r);padding:18px;margin-bottom:12px}
+.btn,.slot,.chk,.card,nav button{transition:transform .15s ease,background .2s,box-shadow .2s}
+.card[data-a]:active,.btn:active,.slot:active,.chk:active,nav button:active{transform:scale(.97)}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;border-radius:18px;box-shadow:0 6px 16px color-mix(in srgb,var(--ac) 30%,transparent)}
+.btn.sec,.btn.dg{box-shadow:none}
+.btn.sm{display:inline-flex}
+input,select,textarea{border-width:1.5px;border-radius:14px}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--ac);box-shadow:0 0 0 4px color-mix(in srgb,var(--ac) 18%,transparent)}
+i[data-lucide]{display:inline-block;width:20px;height:20px}
+svg.lucide{width:20px;height:20px;flex:none;stroke-width:2.2}
+nav{left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom,0px));padding:6px;gap:4px;max-width:532px;margin:0 auto;border:1px solid color-mix(in srgb,var(--bd) 80%,transparent);border-radius:28px;background:color-mix(in srgb,var(--card) 72%,transparent);backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);box-shadow:0 10px 30px rgba(60,35,20,.15)}
+nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:22px;min-height:60px;font-size:11.5px;padding:8px 2px}
+nav button.on{background:color-mix(in srgb,var(--ac) 15%,transparent);color:var(--ac)}
+nav svg,nav i{width:24px;height:24px}
+nav svg{transition:transform .2s}
+nav button.on svg{transform:translateY(-1px) scale(1.1)}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:600;padding:4px 10px;border-radius:999px;background:color-mix(in srgb,var(--c) 14%,transparent);color:color-mix(in srgb,var(--c) 72%,var(--tx))}
+.badge svg,.badge i{width:14px;height:14px}
+.b-gr{--c:#3f9a52}.b-bl{--c:#3b82c4}.b-rd{--c:#d24a3c}.b-am{--c:#c98a1b}.b-gy{--c:#8a8178}.b-ac{--c:var(--ac)}
+.unit{font-weight:600;font-size:14px;color:var(--mu);background:color-mix(in srgb,var(--tx) 6%,transparent);padding:5px 12px;border-radius:999px}
+.chev{color:var(--mu)}
+.ico{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;background:color-mix(in srgb,var(--ac) 14%,transparent);color:var(--ac);flex:none}
+.rc{display:flex;align-items:center;gap:14px}
+.rc b{font-size:18px}
+.bs{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.day{padding:18px}
+.dh{display:flex;justify-content:space-between;align-items:center}
+.day b{font:700 20px Fraunces,Georgia,serif}
+.day.today{border:2px solid var(--ac)}
+.slot{border:0;background:color-mix(in srgb,var(--tx) 5%,transparent);border-radius:16px;min-height:58px;color:var(--mu)}
+.slot.f{background:color-mix(in srgb,var(--ac) 13%,transparent);color:var(--tx);font-weight:600}
+.slot small{font-weight:600;min-width:58px}
+.slot svg,.slot i{color:var(--ac)}
+.box{border-radius:50%;width:30px;height:30px}
+.box svg,.box i{width:16px;height:16px;stroke-width:3}
+.x{width:44px;border-radius:14px;background:color-mix(in srgb,var(--dg) 10%,transparent);font-size:18px}
+.empty{padding:40px 10px}
+#sh{background:rgba(30,20,10,.45);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+#sh.o{animation:fade .2s}
+#sh>div{border-radius:30px 30px 0 0;padding-top:12px}
+#sh.o>div{animation:slide .32s cubic-bezier(.2,.8,.2,1)}
+#shc::before{content:"";display:block;width:40px;height:5px;border-radius:9px;background:var(--bd);margin:0 auto 16px}
+.cf{text-align:center;padding:6px 0 22px}
+.cfi{width:64px;height:64px;border-radius:22px;margin:0 auto 12px;display:grid;place-items:center;background:color-mix(in srgb,var(--dg) 14%,transparent);color:var(--dg)}
+.cfi svg,.cfi i{width:30px;height:30px}
+.cf h1{font-size:26px;margin-bottom:8px}
+main.enter>*{animation:up .4s cubic-bezier(.2,.8,.2,1) both}
+main.enter>*:nth-child(2){animation-delay:.04s}main.enter>*:nth-child(3){animation-delay:.08s}main.enter>*:nth-child(4){animation-delay:.12s}main.enter>*:nth-child(n+5){animation-delay:.16s}
+@keyframes up{from{opacity:0;transform:translateY(12px)}}
+@keyframes fade{from{opacity:0}}
+@keyframes slide{from{transform:translateY(60%);opacity:.4}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+body{position:relative}
+.gear{position:absolute;top:18px;right:max(18px,calc(50% - 262px));width:46px;height:46px;border-radius:15px;border:1px solid var(--bd);background:var(--card);color:var(--tx);display:grid;place-items:center;box-shadow:var(--sh);cursor:pointer;z-index:3;transition:transform .15s}
+.gear:active{transform:scale(.92)}
+.scanbtn{margin:4px 0 6px}
+.note{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:16px;margin:10px 0;font-size:14px;background:color-mix(in srgb,var(--ac) 10%,transparent)}
+.note.err{background:color-mix(in srgb,var(--dg) 12%,transparent);color:var(--dg)}
+.spin{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.srch{position:relative;margin:14px 0}
+.srch i,.srch svg{position:absolute;left:16px;top:50%;margin-top:-10px;color:var(--mu);pointer-events:none}
+.srch input{padding-left:46px;border-radius:16px;min-height:54px}
+.cw{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--bd)}
+.cw .chk{border-bottom:0;flex:1;min-width:0}
+.cw .x svg,.cw .x i{width:18px;height:18px}
+.step{display:flex;align-items:center;justify-content:center;gap:26px;margin:24px 0}
+.stb{width:68px;height:68px;border-radius:50%;border:2px solid var(--ac);background:none;color:var(--ac);display:grid;place-items:center;cursor:pointer;transition:transform .15s}
+.stb:active{transform:scale(.9)}
+.stb svg,.stb i{width:28px;height:28px}
+.stn{text-align:center;min-width:90px}
+.stn span{display:block;font:700 52px/1 Fraunces,Georgia,serif}
+.stn small{color:var(--mu)}
+#gate{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px}
+.gc{max-width:420px;width:100%;text-align:center}
+.gear::after{content:"";position:absolute;top:7px;right:7px;width:9px;height:9px;border-radius:50%;background:transparent}
+.gear[data-s=ok]::after{background:#3f9a52}.gear[data-s=sync]::after{background:#c98a1b}.gear[data-s=err]::after{background:#d24a3c}
+</style>
+</head>
+<body>
+<main id="app" class="enter"></main>
+<button class="gear" data-a="settings" aria-label="Nastavitve"><i data-lucide="settings"></i></button>
+<nav id="nav"></nav>
+<div id="sh"><div id="shc"></div></div>
+<script>
+const CATS=['Zelenjava/Sadje','Mlečni izdelki','Meso/Ribe','Shramba','Ostalo'];
+const UNITS=['g','ml','kos','žlica'];
+const DAYS=['Ponedeljek','Torek','Sreda','Četrtek','Petek','Sobota','Nedelja'];
+const MEALS=[['l','Kosilo'],['v','Večerja']];
+const TABS=[['plan','calendar-days','Jedilnik'],['rec','book-open','Recepti'],['ing','carrot','Sestavine'],['shop','shopping-cart','Seznam']];
+let S={ings:[],recipes:[],plan:{},pp:{},shop:[],tab:'plan'};
+try{const r=localStorage.getItem('obroki-v1');if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+const save=()=>{try{localStorage.setItem('obroki-v1',JSON.stringify(S))}catch(e){}if(typeof schedulePush==='function')schedulePush()};
+const uid=()=>Math.random().toString(36).slice(2,9);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=n=>Math.round(n*100)/100;
+const ing=id=>S.ings.find(i=>i.id===id);
+const rec=id=>S.recipes.find(r=>r.id===id);
+const opts=(a,sel)=>a.map(x=>`<option${x===sel?' selected':''}>${esc(x)}</option>`).join('');
+let draft=null,sheetMode=null;
+const CCOL={'Zelenjava/Sadje':['b-gr','leaf'],'Mlečni izdelki':['b-bl','milk'],'Meso/Ribe':['b-rd','beef'],'Shramba':['b-am','wheat'],'Ostalo':['b-gy','package'],'Ročno dodano':['b-gy','pencil']};
+const cb=c=>{const x=CCOL[c]||CCOL.Ostalo;return `<span class="badge ${x[0]}"><i data-lucide="${x[1]}"></i>${esc(c)}</span>`};
+const TD=(new Date().getDay()+6)%7;
+let RQ='',pk=null;
+const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const filtRec=()=>{const q=norm(RQ).split(/\s+/).filter(Boolean);if(!q.length)return S.recipes;return S.recipes.filter(r=>{const h=norm(r.name+' '+r.items.map(i=>(ing(i.ing)||{}).name||'').join(' '));return q.every(t=>h.includes(t))})};
+const persSheet=()=>{const r=rec(pk.id),k=pk.key;return `<h1>Za koliko oseb?</h1><div class="card"><b>${esc(r.name)}</b><div class="mu">${DAYS[parseInt(k)]}, ${k.endsWith('l')?'kosilo':'večerja'} · recept je za ${r.servings} por.</div></div><div class="step"><button class="stb" data-a="pm" data-v="-1" aria-label="Manj"><i data-lucide="minus"></i></button><div class="stn"><span id="pn">${pk.n}</span><small>oseb</small></div><button class="stb" data-a="pm" data-v="1" aria-label="Več"><i data-lucide="plus"></i></button></div><button class="btn" data-a="pconf"><i data-lucide="check"></i>Potrdi</button><div style="height:10px"></div><button class="btn sec" data-a="close">Prekliči</button>`};
+const ic=()=>{try{lucide.createIcons()}catch(e){}};
+let SAMPLE=null,scanMsg='';
+try{claude.use('sample').then(s=>{SAMPLE=s}).catch(()=>{})}catch(e){}
+const note=(t,c,i)=>`<div class="note ${c||''}"><i data-lucide="${i||'info'}"${i==='loader-2'?' class="spin"':''}></i><span>${t}</span></div>`;
+const scanUI=()=>`${SAMPLE?`<button class="btn scanbtn" data-a="scan"><i data-lucide="scan-line"></i>Skeniraj recept iz slike/PDF-ja</button><input id="scanf" type="file" accept="image/*,application/pdf" hidden>`:''}${scanMsg}`;
+const settingsSheet=()=>`<h1>Nastavitve</h1><div class="card"><div class="row"><span class="ico"><i data-lucide="sparkles"></i></span><div class="sp"><b>Skeniranje receptov</b><div class="bs"><span class="badge ${SAMPLE?'b-gr':'b-gy'}"><i data-lucide="${SAMPLE?'check':'x'}"></i>${SAMPLE?'Na voljo':'Ni na voljo'}</span></div></div></div><p class="mu" style="margin:14px 0 0">API ključa ni treba vnašati. Objavljena stran iz varnostnih razlogov ne more neposredno klicati Anthropic API-ja, ključ v brskalniku pa bi bil izpostavljen. Skeniranje zato uporablja vgrajeno Claudovo povezavo prek tvojega Claude računa: ob prvi uporabi te Claude vpraša za dovoljenje, poraba pa se šteje v tvojo Claude omejitev. Funkcija je na voljo, ko stran odpreš v Claudu.</p></div>${hhCard()}<button class="btn sec" data-a="close">Zapri</button>`;
+const loadJs=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+async function pdfToImages(file){
+  const B='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+  if(!window.pdfjsLib){await loadJs(B+'pdf.min.js');await loadJs(B+'pdf.worker.min.js').catch(()=>{});pdfjsLib.GlobalWorkerOptions.workerSrc=B+'pdf.worker.min.js'}
+  const doc=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;const out=[];
+  for(let p=1;p<=Math.min(doc.numPages,4);p++){const pg=await doc.getPage(p),vp=pg.getViewport({scale:1.6}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;out.push(await new Promise(r=>c.toBlob(r,'image/jpeg',.85)))}
+  return out;
+}
+const scanErr=e=>({not_granted:'Dovoljenje za uporabo Clauda ni bilo odobreno.',rate_limited:'Dosežena je omejitev uporabe. Poskusi kasneje.',image_rejected:'Datoteke ni mogoče prebrati. Poskusi drugo sliko.',images_unavailable:'Ta pogled ne podpira pošiljanja slik.',invalid_json:'Recepta ni bilo mogoče razbrati. Poskusi z bolj jasno sliko.',refused:'Claude te datoteke ni mogel obdelati.',session_expired:'Seja je potekla. Prijavi se znova.'}[e&&e.code]||'Analiza ni uspela. Poskusi znova.');
+async function scan(file){
+  if(!SAMPLE||!file||!draft)return;
+  scanMsg=note('Analiziram recept …','','loader-2');openSheet(recForm());
+  try{
+    let imgs;
+    try{imgs=file.type==='application/pdf'?await pdfToImages(file):[file]}catch(e){scanMsg=note('PDF-ja ni bilo mogoče prebrati. Poskusi s posnetkom zaslona ali fotografijo.','err','alert-circle');openSheet(recForm());return}
+    try{const l=await SAMPLE.limits();const mx=l&&l.images&&l.images.maxCount;if(mx)imgs=imgs.slice(0,mx)}catch(e){}
+    const known=S.ings.map(i=>({id:i.id,name:i.name,unit:i.unit,cat:i.cat}));
+    const prompt=`Na priloženi sliki (slikah) je kuharski recept. Izlušči ga in odgovori SAMO z veljavnim JSON objektom (brez markdowna) v obliki:\n{"name":string,"servings":number,"steps":string,"items":[{"ingId":string|null,"name":string,"qty":number,"unit":"g"|"ml"|"kos"|"žlica","cat":"Zelenjava/Sadje"|"Mlečni izdelki"|"Meso/Ribe"|"Shramba"|"Ostalo"}]}\nPravila:\n- Vse besedilo v slovenščini (po potrebi prevedi).\n- servings: število porcij; če ni navedeno, 2.\n- steps: postopek priprave, vsak korak v svoji vrstici, oštevilčen.\n- items: vsaka sestavina s količino. Če ustreza kateri od mojih obstoječih sestavin, v ingId vpiši njen id, qty pa pretvori v enoto te sestavine. Če je ni na seznamu, ingId=null, name=kratko osnovno ime (npr. moka), izberi najprimernejšo enoto in kategorijo.\n- Pretvorbe: kg v g (x1000), dag v g (x10), l v ml (x1000), dl v ml (x100), žlička v ml (x5). Za ščep ali po okusu: qty 0.\nMoje obstoječe sestavine: ${JSON.stringify(known)}`;
+    const r=await SAMPLE.json(prompt,{images:imgs,model:'claude-sonnet-4-6',modelTier:'default'});
+    if(!draft)return;
+    const d=draft,added=[];
+    if(r.name)d.name=String(r.name);
+    if(r.servings>0)d.servings=Math.round(r.servings);
+    if(r.steps)d.steps=Array.isArray(r.steps)?r.steps.join('\n'):String(r.steps);
+    d.items=(r.items||[]).filter(x=>x&&x.name).map(x=>{
+      let g=ing(x.ingId)||S.ings.find(i=>i.name.toLowerCase()===String(x.name).toLowerCase());
+      if(!g){g={id:uid(),name:String(x.name),unit:UNITS.includes(x.unit)?x.unit:'g',cat:CATS.includes(x.cat)?x.cat:'Ostalo'};S.ings.push(g);added.push(g.name)}
+      return{ing:g.id,qty:Number(x.qty)||''}});
+    scanMsg=note('Recept je prebran. Preveri polja pred shranjevanjem.'+(added.length?'<br>Nove sestavine v seznamu: '+added.map(esc).join(', ')+'.':''),'','check-circle');
+    render();openSheet(recForm());
+  }catch(e){scanMsg=note(esc(scanErr(e)),'err','alert-circle');if(draft)openSheet(recForm())}
+}
+document.addEventListener('change',e=>{if(e.target.id==='scanf'){const f=e.target.files[0];e.target.value='';scan(f)}});
+document.addEventListener('input',e=>{if(e.target.id==='rq'){RQ=e.target.value;const l=document.getElementById('rl');if(l){l.innerHTML=recList();ic()}}});
+
+function openSheet(h){shc.innerHTML=h;sh.classList.add('o');ic()}
+function closeSheet(){sh.classList.remove('o');draft=null;sheetMode=null}
+sh.addEventListener('click',e=>{if(e.target===sh)closeSheet()});
+
+function render(){
+  nav.innerHTML=TABS.map(t=>`<button class="${S.tab===t[0]?'on':''}" data-a="tab" data-v="${t[0]}"><i data-lucide="${t[1]}"></i><span>${t[2]}</span></button>`).join('');
+  app.innerHTML=({plan:vPlan,rec:vRec,ing:vIng,shop:vShop})[S.tab]();ic();
+  save();
+}
+function vPlan(){
+  return '<h1>Tedenski jedilnik</h1>'+DAYS.map((d,i)=>`<div class="card day${i===TD?' today':''}"><div class="dh"><b>${d}</b>${i===TD?'<span class="badge b-ac">Danes</span>':''}</div>`+MEALS.map(m=>{
+    const r=rec(S.plan[i+m[0]]);
+    return `<button class="slot${r?' f':''}" data-a="slot" data-v="${i}${m[0]}"><i data-lucide="${m[0]==='l'?'sun':'moon'}"></i><small>${m[1]}</small><span class="sp">${r?esc(r.name):'Izberi recept'}</span>${r?`<span class="badge b-gy"><i data-lucide="users"></i>${S.pp[i+m[0]]||r.servings}</span>`:''}</button>`}).join('')+'</div>').join('');
+}
+function vRec(){return `<h1>Recepti</h1><button class="btn" data-a="newrec"><i data-lucide="plus"></i>Nov recept</button><div class="srch"><i data-lucide="search"></i><input id="rq" type="search" placeholder="Išči po imenu ali sestavini" value="${esc(RQ)}" autocomplete="off"></div><div id="rl">${recList()}</div>`}
+function recList(){const L=filtRec();
+  return ''+
+  (L.length?L.map(r=>`<div class="card rc" data-a="editrec" data-v="${r.id}" style="cursor:pointer"><span class="ico"><i data-lucide="utensils"></i></span><div class="sp"><b>${esc(r.name)}</b><div class="bs"><span class="badge b-gy"><i data-lucide="users"></i>${r.servings} por.</span><span class="badge b-gy"><i data-lucide="list"></i>${r.items.length} sestavin</span></div></div><i data-lucide="chevron-right" class="chev"></i></div>`).join(''):'<div class="empty">'+(S.recipes.length?'Ni zadetkov.':'Še ni receptov. Dodaj prvega!')+'</div>');
+}
+function vIng(){
+  let h='<h1>Sestavine</h1><button class="btn" data-a="newing"><i data-lucide="plus"></i>Nova sestavina</button><div style="height:6px"></div>';
+  if(!S.ings.length)return h+'<div class="empty">Seznam je prazen. Dodaj sestavine, ki jih uporabljaš.</div>';
+  CATS.forEach(c=>{const l=S.ings.filter(i=>i.cat===c).sort((a,b)=>a.name.localeCompare(b.name));
+    if(l.length)h+=`<h3>${cb(c)}</h3>`+l.map(i=>`<div class="card row" data-a="editing" data-v="${i.id}" style="cursor:pointer;padding:14px 18px"><span class="sp"><b>${esc(i.name)}</b></span><span class="unit">${esc(i.unit)}</span><i data-lucide="chevron-right" class="chev"></i></div>`).join('')});
+  return h;
+}
+function vShop(){
+  let h=`<h1>Nakupovalni seznam</h1><button class="btn" data-a="gen"><i data-lucide="sparkles"></i>Ustvari seznam iz tedenskega jedilnika</button>
+  <div class="row" style="margin-top:12px"><input id="mn" placeholder="Dodaj artikel ročno" style="flex:1"><button class="btn sm" data-a="addman" style="min-height:50px"><i data-lucide="plus"></i>Dodaj</button></div>`;
+  if(!S.shop.length)return h+'<div class="empty">Seznam je prazen.</div>';
+  const cats=CATS.concat(['Ročno dodano']);
+  cats.forEach(c=>{const l=S.shop.filter(x=>(x.cat||'Ostalo')===c||(c==='Ročno dodano'&&!CATS.includes(x.cat)));
+    if(l.length)h+=`<h3>${cb(c)}</h3><div class="card" style="padding:4px 16px">`+l.map(x=>`<div class="cw"><button class="chk${x.done?' done':''}" data-a="tog" data-v="${x.id}"><span class="box">${x.done?'<i data-lucide="check"></i>':''}</span><span class="sp t-wrap"><span class="t">${esc(x.name)}</span></span><span class="mu">${x.qty?fmt(x.qty)+' '+esc(x.unit||''):''}</span></button><button class="x" data-a="delsh" data-v="${x.id}" aria-label="Odstrani"><i data-lucide="x"></i></button></div>`).join('')+'</div>'});
+  if(S.shop.some(x=>x.done))h+='<button class="btn dg" data-a="clr" style="margin-top:10px">Odstrani odkljukane</button>';
+  return h;
+}
+
+function ingForm(i,isNew){
+  return `<h1>${isNew?'Nova sestavina':'Uredi sestavino'}</h1>
+  <label>Ime</label><input id="f-n" value="${esc(i.name)}">
+  <label>Privzeta enota</label><select id="f-u">${opts(UNITS,i.unit)}</select>
+  <label>Kategorija v trgovini</label><select id="f-c">${opts(CATS,i.cat)}</select>
+  <div style="height:16px"></div><button class="btn" data-a="${isNew?'saveing':'saveing'}" data-v="${i.id||''}">Shrani</button>
+  ${isNew?'':`<div style="height:10px"></div><button class="btn dg" data-a="deling" data-v="${i.id}"><i data-lucide="trash-2"></i>Izbriši</button>`}
+  <div style="height:10px"></div><button class="btn sec" data-a="close">Prekliči</button>`;
+}
+function recForm(){
+  const d=draft;
+  const rows=d.items.map((it,k)=>{const g=ing(it.ing);return `<div class="irow"><select data-f="ing" data-k="${k}"><option value="">Izberi sestavino</option>${S.ings.map(x=>`<option value="${x.id}"${x.id===it.ing?' selected':''}>${esc(x.name)}</option>`).join('')}</select><input type="number" inputmode="decimal" min="0" step="any" data-f="qty" data-k="${k}" value="${it.qty??''}" placeholder="${g?esc(g.unit):'kol.'}"><button class="x" data-a="rmitem" data-v="${k}">✕</button></div>`}).join('');
+  let quick='';
+  if(sheetMode==='quick')quick=`<div class="card"><b>Nova sestavina</b><label>Ime</label><input id="q-n"><label>Enota</label><select id="q-u">${opts(UNITS,'g')}</select><label>Kategorija</label><select id="q-c">${opts(CATS,CATS[0])}</select><div style="height:12px"></div><button class="btn" data-a="qsave">Dodaj v seznam in recept</button></div>`;
+  return `<h1>${d.id?'Uredi recept':'Nov recept'}</h1>${d.id?'':scanUI()}
+  <label>Ime jedi</label><input id="r-n" value="${esc(d.name)}" data-f="name">
+  <label>Število porcij</label><input id="r-s" type="number" inputmode="numeric" min="1" value="${d.servings}" data-f="servings">
+  <label>Sestavine</label>${rows}
+  <div class="row"><button class="btn sec sm sp" data-a="additem">+ Sestavina</button><button class="btn sec sm sp" data-a="quick">+ Nova sestavina</button></div>
+  ${quick}
+  <label>Postopek</label><textarea data-f="steps">${esc(d.steps)}</textarea>
+  <div style="height:16px"></div><button class="btn" data-a="saverec">Shrani recept</button>
+  ${d.id?`<div style="height:10px"></div><button class="btn dg" data-a="delrec"><i data-lucide="trash-2"></i>Izbriši recept</button>`:''}
+  <div style="height:10px"></div><button class="btn sec" data-a="close">Prekliči</button>`;
+}
+function pickSheet(key){
+  const cur=S.plan[key];
+  return `<h1>${DAYS[parseInt(key)]}, ${key.endsWith('l')?'kosilo':'večerja'}</h1>`+
+   (S.recipes.length?S.recipes.map(r=>`<button class="slot${r.id===cur?' f':''}" data-a="pick" data-v="${key}|${r.id}">${esc(r.name)}</button>`).join(''):'<div class="empty">Najprej dodaj recepte v zavihku Recepti.</div>')+
+   `<div style="height:14px"></div>${cur?`<button class="btn dg" data-a="pick" data-v="${key}|">Odstrani obrok</button><div style="height:10px"></div>`:''}<button class="btn sec" data-a="close">Zapri</button>`;
+}
+
+function generate(){
+  const tot={};
+  Object.entries(S.plan).forEach(([pk0,rid])=>{const r=rec(rid);if(!r)return;const f=(S.pp[pk0]||r.servings||1)/(r.servings||1);
+    r.items.forEach(it=>{const g=ing(it.ing);if(!g||!(it.qty>0))return;const k=g.id;
+      tot[k]=tot[k]||{name:g.name,unit:g.unit,cat:g.cat,qty:0};tot[k].qty+=Number(it.qty)*f})});
+  const old=Object.fromEntries(S.shop.filter(x=>x.auto).map(x=>[x.key,x.done]));
+  const man=S.shop.filter(x=>!x.auto);
+  S.shop=Object.entries(tot).map(([k,v])=>({id:uid(),key:k,auto:true,done:!!old[k],...v})).concat(man);
+}
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-a]');if(!t)return;
+  const a=t.dataset.a,v=t.dataset.v;
+  if((a==='deling'||a==='delrec')&&!t.dataset.ok){const nm=a==='deling'?(ing(v)||{}).name:draft.name;openSheet(`<div class="cf"><span class="cfi"><i data-lucide="trash-2"></i></span><h1>Izbrišem?</h1><p class="mu">${a==='deling'?'Sestavina':'Recept'} <b>${esc(nm)}</b> bo trajno odstranjen${a==='deling'?'a iz vseh receptov':''}.</p></div><button class="btn dg" data-a="${a}" data-v="${v||''}" data-ok="1">Da, izbriši</button><div style="height:10px"></div><button class="btn sec" data-a="back">Prekliči</button>`);return}
+  if(a==='back'){draft?openSheet(recForm()):closeSheet();return}
+  if(a==='scan'){const f=document.getElementById('scanf');if(f)f.click();return}
+  if(a==='settings'){openSheet(settingsSheet());return}
+  if(a==='leave'){try{localStorage.removeItem('obroki-hh');localStorage.removeItem('obroki-v1')}catch(e){}location.reload();return}
+  if(a==='tab'){S.tab=v;render();scrollTo(0,0);app.classList.remove('enter');void app.offsetWidth;app.classList.add('enter')}
+  else if(a==='close')closeSheet();
+  else if(a==='slot')openSheet(pickSheet(v));
+  else if(a==='pick'){const[k,id]=v.split('|');if(id){pk={key:k,id,n:(S.plan[k]===id&&S.pp[k])||rec(id).servings||2};openSheet(persSheet())}else{delete S.plan[k];delete S.pp[k];closeSheet();render()}}
+  else if(a==='pm'){pk.n=Math.min(50,Math.max(1,pk.n+(+v)));document.getElementById('pn').textContent=pk.n}
+  else if(a==='pconf'){S.plan[pk.key]=pk.id;S.pp[pk.key]=pk.n;closeSheet();render()}
+  else if(a==='delsh'){S.shop=S.shop.filter(x=>x.id!==v);render()}
+  else if(a==='newing')openSheet(ingForm({name:'',unit:'g',cat:CATS[0]},true));
+  else if(a==='editing')openSheet(ingForm(ing(v),false));
+  else if(a==='saveing'){const n=document.getElementById('f-n').value.trim();if(!n){document.getElementById('f-n').focus();return}
+    const o={name:n,unit:document.getElementById('f-u').value,cat:document.getElementById('f-c').value};
+    if(v){Object.assign(ing(v),o);S.shop.forEach(x=>{if(x.key===v)Object.assign(x,o)})}else S.ings.push({id:uid(),...o});
+    closeSheet();render()}
+  else if(a==='deling'){S.ings=S.ings.filter(i=>i.id!==v);S.recipes.forEach(r=>r.items=r.items.filter(i=>i.ing!==v));closeSheet();render()}
+  else if(a==='newrec'){scanMsg='';draft={id:'',name:'',servings:2,steps:'',items:[]};openSheet(recForm())}
+  else if(a==='editrec'){const r=rec(v);draft=JSON.parse(JSON.stringify(r));openSheet(recForm())}
+  else if(a==='additem'){draft.items.push({ing:'',qty:''});openSheet(recForm())}
+  else if(a==='rmitem'){draft.items.splice(+v,1);openSheet(recForm())}
+  else if(a==='quick'){sheetMode=sheetMode==='quick'?null:'quick';openSheet(recForm())}
+  else if(a==='qsave'){const n=document.getElementById('q-n').value.trim();if(!n){document.getElementById('q-n').focus();return}
+    const o={id:uid(),name:n,unit:document.getElementById('q-u').value,cat:document.getElementById('q-c').value};S.ings.push(o);
+    const free=draft.items.find(i=>!i.ing);if(free)free.ing=o.id;else draft.items.push({ing:o.id,qty:''});
+    sheetMode=null;save();openSheet(recForm())}
+  else if(a==='saverec'){if(!draft.name.trim()){document.getElementById('r-n').focus();return}
+    draft.items=draft.items.filter(i=>i.ing).map(i=>({ing:i.ing,qty:Number(i.qty)||0}));
+    draft.servings=Math.max(1,parseInt(draft.servings)||1);
+    if(draft.id){const i=S.recipes.findIndex(r=>r.id===draft.id);S.recipes[i]=draft}else{draft.id=uid();S.recipes.push(draft)}
+    closeSheet();render()}
+  else if(a==='delrec'){S.recipes=S.recipes.filter(r=>r.id!==draft.id);Object.keys(S.plan).forEach(k=>{if(S.plan[k]===draft.id)delete S.plan[k]});closeSheet();render()}
+  else if(a==='gen'){generate();render()}
+  else if(a==='addman'){const n=mn.value.trim();if(!n)return;S.shop.push({id:uid(),name:n,cat:'Ročno dodano',done:false});render()}
+  else if(a==='tog'){const x=S.shop.find(x=>x.id===v);x.done=!x.done;render()}
+  else if(a==='clr'){S.shop=S.shop.filter(x=>!x.done);render()}
+});
+document.addEventListener('input',e=>{
+  const t=e.target;if(!draft||!t.dataset.f)return;
+  if(t.dataset.k!==undefined)draft.items[+t.dataset.k][t.dataset.f]=t.value;else draft[t.dataset.f]=t.value;
+});
+document.addEventListener('change',e=>{
+  const t=e.target;if(draft&&t.dataset.f==='ing'){draft.items[+t.dataset.k].ing=t.value;openSheet(recForm())}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='mn')document.querySelector('[data-a=addman]').click()});
+/* ---------- Sinhronizacija (Supabase) ---------- */
+const CFG=window.APP_CONFIG||{};
+let sb=null,ch=null,HH=null,ready=false,snap={},pushT=null,pushing=false,pendingPull=false,SY='';
+const sha=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const TB={ingredients:'id',recipes:'id',plan_slots:'slot',shopping_items:'id'};
+const setSync=s=>{SY=s;const g=document.querySelector('.gear');if(g)g.dataset.s=s};
+const hhCard=()=>`<div class="card"><div class="row"><span class="ico"><i data-lucide="home"></i></span><div class="sp"><b>Gospodinjstvo</b><div class="bs">${sb?`<span class="badge ${{ok:'b-gr',sync:'b-am',err:'b-rd'}[SY]||'b-gy'}">${{ok:'Sinhronizirano',sync:'Sinhroniziram \u2026',err:'Napaka povezave'}[SY]||'Povezujem \u2026'}</span>`:'<span class="badge b-gy">Samo ta naprava</span>'}</div></div></div>${sb?`<p class="mu" style="margin:14px 0 10px">Koda: <b>${esc(localStorage.getItem('obroki-hh')||'')}</b></p><button class="btn sec" data-a="leave">Zamenjaj kodo</button>`:''}</div>`;
+const toRows=()=>({
+  ingredients:S.ings.map(i=>({id:i.id,name:i.name,unit:i.unit,cat:i.cat})),
+  recipes:S.recipes.map(r=>({id:r.id,name:r.name,steps:r.steps||'',servings:r.servings,items:r.items})),
+  plan_slots:Object.entries(S.plan).map(([slot,rid])=>({slot,recipe_id:rid,persons:S.pp[slot]||null})),
+  shopping_items:S.shop.map(x=>({id:x.id,name:x.name,unit:x.unit||null,cat:x.cat||null,qty:x.qty??null,done:!!x.done,auto:!!x.auto,key:x.key||null}))
+});
+const mkSnap=r=>Object.fromEntries(Object.keys(TB).map(t=>[t,Object.fromEntries(r[t].map(x=>[x[TB[t]],JSON.stringify(x)]))]));
+function fromRows(d){
+  S.ings=d.ingredients.map(({id,name,unit,cat})=>({id,name,unit,cat}));
+  S.recipes=d.recipes.map(r=>({id:r.id,name:r.name,steps:r.steps||'',servings:r.servings,items:r.items||[]}));
+  S.plan={};S.pp={};d.plan_slots.forEach(p=>{S.plan[p.slot]=p.recipe_id;if(p.persons)S.pp[p.slot]=p.persons});
+  S.shop=d.shopping_items.map(x=>{const o={id:x.id,name:x.name,done:!!x.done};if(x.unit)o.unit=x.unit;if(x.cat)o.cat=x.cat;if(x.qty!=null)o.qty=Number(x.qty);if(x.auto){o.auto=true;o.key=x.key}return o});
+}
+async function pull(){
+  const names=Object.keys(TB);
+  const res=await Promise.all(names.map(t=>sb.from(t).select('*').eq('household',HH).order('created_at')));
+  const d={};res.forEach((r,i)=>{if(r.error)throw r.error;d[names[i]]=r.data});
+  const empty=names.every(t=>!d[t].length),local=S.ings.length||S.recipes.length||Object.keys(S.plan).length||S.shop.length;
+  if(empty&&local&&!ready){snap=mkSnap({ingredients:[],recipes:[],plan_slots:[],shopping_items:[]});ready=true;schedulePush();return}
+  fromRows(d);snap=mkSnap(toRows());ready=true;setSync('ok');render();
+}
+function schedulePush(){if(!ready||!sb)return;clearTimeout(pushT);pushT=setTimeout(push,350)}
+async function push(){
+  if(pushing){pushT=setTimeout(push,350);return}
+  pushT=null;pushing=true;setSync('sync');
+  try{
+    const cur=toRows(),ns=mkSnap(cur);let changed=false;
+    for(const t of Object.keys(TB)){const k=TB[t];
+      const up=cur[t].filter(r=>snap[t][r[k]]!==JSON.stringify(r));
+      const del=Object.keys(snap[t]).filter(id=>!(id in ns[t]));
+      if(up.length){const {error}=await sb.from(t).upsert(up.map(r=>({...r,household:HH})),{onConflict:'household,'+k});if(error)throw error;changed=true}
+      if(del.length){const {error}=await sb.from(t).delete().eq('household',HH).in(k,del);if(error)throw error;changed=true}
+    }
+    snap=ns;if(changed&&ch)ch.send({type:'broadcast',event:'changed',payload:{}});setSync('ok');
+  }catch(e){console.error(e);setSync('err')}
+  pushing=false;
+  if(pendingPull){pendingPull=false;doPull()}
+}
+function doPull(){if(!sb)return;if(pushT||pushing){pendingPull=true;return}pull().catch(e=>{console.error(e);setSync('err')})}
+function askCode(){return new Promise(res=>{
+  const g=document.createElement('div');g.id='gate';
+  g.innerHTML=`<div class="gc"><span class="cfi" style="background:color-mix(in srgb,var(--ac) 14%,transparent);color:var(--ac)"><i data-lucide="home"></i></span><h1>Koda gospodinjstva</h1><p class="mu">Vpi\u0161i poljubno kodo (geslo ali dalj\u0161o besedo). Vsi, ki vpi\u0161ejo isto kodo, vidijo in urejajo iste podatke. Izberi dovolj dolgo kodo, ki je drugi ne uganejo.</p><input id="gc" placeholder="npr. moja-druzina-2026" autocomplete="off" autocapitalize="off" spellcheck="false"><div id="ge" style="color:var(--dg);min-height:24px;margin:6px 0;font-size:14px"></div><button class="btn" id="gb">Nadaljuj</button></div>`;
+  document.body.appendChild(g);ic();
+  const go=()=>{const v=g.querySelector('#gc').value.trim();if(v.length<6){g.querySelector('#ge').textContent='Koda naj ima vsaj 6 znakov.';return}try{localStorage.setItem('obroki-hh',v)}catch(e){}g.remove();res(v)};
+  g.querySelector('#gb').onclick=go;g.querySelector('#gc').onkeydown=e=>{if(e.key==='Enter')go()};
+})}
+async function boot(){
+  render();
+  if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+  if(!CFG.SUPABASE_URL||!CFG.SUPABASE_ANON_KEY||!window.supabase)return;
+  let code=null;try{code=localStorage.getItem('obroki-hh')}catch(e){}
+  if(!code)code=await askCode();
+  HH=await sha('obroki:'+code);
+  sb=supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY,{auth:{persistSession:false},global:{headers:{'x-household':HH}}});
+  ch=sb.channel('hh-'+(await sha('rt:'+code)).slice(0,40),{config:{broadcast:{self:false}}});
+  ch.on('broadcast',{event:'changed'},doPull).subscribe();
+  setSync('sync');
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)doPull()});
+  addEventListener('online',doPull);
+  try{await pull()}catch(e){console.error(e);setSync('err')}
+}
+boot();
+</script>
+</body>
+</html>

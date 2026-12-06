@@ -189,7 +189,7 @@ async function scan(file){
   try{
     const known=S.ings.map(i=>({id:i.id,name:i.name,unit:i.unit,cat:i.cat}));
     const prompt=`V priloženi datoteki je kuharski recept. Izlušči ga in odgovori SAMO z veljavnim JSON objektom v obliki:\n{"name":string,"servings":number,"steps":string,"items":[{"ingId":string|null,"name":string,"qty":number,"unit":"g"|"ml"|"kos"|"žlica","cat":"Zelenjava/Sadje"|"Mlečni izdelki"|"Meso/Ribe"|"Shramba"|"Ostalo"}]}\nPravila:\n- Vse besedilo v slovenščini (po potrebi prevedi).\n- servings: število porcij; če ni navedeno, 2.\n- steps: postopek priprave, vsak korak v svoji vrstici, oštevilčen.\n- items: vsaka sestavina s količino. Če ustreza kateri od mojih obstoječih sestavin, v ingId vpiši njen id, qty pa pretvori v enoto te sestavine. Če je ni na seznamu, ingId=null, name=kratko osnovno ime (npr. moka), izberi najprimernejšo enoto in kategorijo.\n- Pretvorbe: kg v g (x1000), dag v g (x10), l v ml (x1000), dl v ml (x100), žlička v ml (x5). Za ščep ali po okusu: qty 0.\nMoje obstoječe sestavine: ${JSON.stringify(known)}`;
-    const res=await fetch(GEM,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:mime,data:await fileB64(file)}}]}],generationConfig:{responseMimeType:'application/json',temperature:0.1,thinkingConfig:{thinkingBudget:0}}})});
+    const res=await fetch(GEM,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:mime,data:await fileB64(file)}}]}],generationConfig:{responseMimeType:'application/json',temperature:0.1}})});
     if(!res.ok){let m='';try{m=(await res.json()).error.message||''}catch(e){}throw{status:res.status,message:m}}
     const j=await res.json();
     const txt=((j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[]).map(x=>x.text||'').join('');
@@ -210,7 +210,7 @@ async function scan(file){
     render();openSheet(recForm());
   }catch(e){
     const st=e&&e.status,m=(e&&e.message)||'';
-    scanFail(/API key|API_KEY/i.test(m)||st===401||st===403?'Ključ ni veljaven ali nima dovoljenja. Preveri ga v Nastavitvah.':st===429?'Dosežena je omejitev uporabe Gemini. Poskusi kasneje.':st===413?'Datoteka je prevelika.':e&&e.code==='json'?'Recepta ni bilo mogoče razbrati. Poskusi z bolj jasno datoteko.':e&&e.code==='empty'?'Gemini ni vrnil rezultata. Poskusi z drugo datoteko.':'Analiza ni uspela. Preveri povezavo in poskusi znova.');
+    scanFail(/API key|API_KEY/i.test(m)||st===401||st===403?'Ključ ni veljaven ali nima dovoljenja. Preveri ga v Nastavitvah.':st===429?'Dosežena je omejitev uporabe Gemini. Poskusi kasneje.':st===413?'Datoteka je prevelika.':e&&e.code==='json'?'Recepta ni bilo mogoče razbrati. Poskusi z bolj jasno datoteko.':e&&e.code==='empty'?'Gemini ni vrnil rezultata. Poskusi z drugo datoteko.':'Analiza ni uspela'+(st?' (napaka '+st+(m?': '+m.slice(0,200):'')+')':m?' ('+m.slice(0,200)+')':'')+'. Poskusi znova.');
   }
 }
 document.addEventListener('change',e=>{if(e.target.id==='scanf'){const f=e.target.files[0];e.target.value='';scan(f)}});

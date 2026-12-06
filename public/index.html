@@ -178,7 +178,16 @@ const scanUI=()=>`<button class="btn scanbtn" data-a="scan"><i data-lucide="scan
 const settingsSheet=()=>`<h1>Nastavitve</h1><div class="card"><div class="row"><span class="ico"><i data-lucide="sparkles"></i></span><div class="sp"><b>Skeniranje receptov</b><div class="bs"><span class="badge ${gk()?'b-gr':'b-gy'}"><i data-lucide="${gk()?'check':'x'}"></i>${gk()?'Ključ shranjen':'Ključ ni vnesen'}</span></div></div></div><label>Google Gemini API ključ</label><input id="gk" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="AIza\u2026" value="${esc(gk())}"><p class="mu" style="margin:10px 0 14px">Ključ je shranjen samo v tem brskalniku. Brezplačen ključ dobiš na aistudio.google.com/apikey. Slika ali PDF recepta se pošlje Googlu v analizo.</p><button class="btn" data-a="savekey"><i data-lucide="check"></i>Shrani ključ</button>${gk()?'<div style="height:10px"></div><button class="btn dg" data-a="delkey">Odstrani ključ</button>':''}</div>${hhCard()}<button class="btn sec" data-a="close">Zapri</button>`;
 const fileB64=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(f)});
 const scanFail=m=>{scanMsg=note(esc(m),'err','alert-circle');if(draft)openSheet(recForm())};
-const GEM='https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+const MODELS=['gemini-3.8-flash','gemini-3.5-flash','gemini-3.5-flash-lite','gemini-2.5-flash'];
+async function gemFetch(key,body){
+  let saved='';try{saved=localStorage.getItem('obroki-gm')||''}catch(e){}
+  const list=saved?[saved,...MODELS.filter(m=>m!==saved)]:MODELS;let res;
+  for(const m of list){
+    res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body});
+    if(res.status!==404){if(res.ok)try{localStorage.setItem('obroki-gm',m)}catch(e){}return res}
+  }
+  return res;
+}
 async function scan(file){
   if(!file||!draft)return;
   const key=gk(),mime=file.type||'';
@@ -189,7 +198,7 @@ async function scan(file){
   try{
     const known=S.ings.map(i=>({id:i.id,name:i.name,unit:i.unit,cat:i.cat}));
     const prompt=`V priloženi datoteki je kuharski recept. Izlušči ga in odgovori SAMO z veljavnim JSON objektom v obliki:\n{"name":string,"servings":number,"steps":string,"items":[{"ingId":string|null,"name":string,"qty":number,"unit":"g"|"ml"|"kos"|"žlica","cat":"Zelenjava/Sadje"|"Mlečni izdelki"|"Meso/Ribe"|"Shramba"|"Ostalo"}]}\nPravila:\n- Vse besedilo v slovenščini (po potrebi prevedi).\n- servings: število porcij; če ni navedeno, 2.\n- steps: postopek priprave, vsak korak v svoji vrstici, oštevilčen.\n- items: vsaka sestavina s količino. Če ustreza kateri od mojih obstoječih sestavin, v ingId vpiši njen id, qty pa pretvori v enoto te sestavine. Če je ni na seznamu, ingId=null, name=kratko osnovno ime (npr. moka), izberi najprimernejšo enoto in kategorijo.\n- Pretvorbe: kg v g (x1000), dag v g (x10), l v ml (x1000), dl v ml (x100), žlička v ml (x5). Za ščep ali po okusu: qty 0.\nMoje obstoječe sestavine: ${JSON.stringify(known)}`;
-    const res=await fetch(GEM,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:mime,data:await fileB64(file)}}]}],generationConfig:{responseMimeType:'application/json',temperature:0.1}})});
+    const res=await gemFetch(key,JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:mime,data:await fileB64(file)}}]}],generationConfig:{responseMimeType:'application/json',temperature:0.1}}));
     if(!res.ok){let m='';try{m=(await res.json()).error.message||''}catch(e){}throw{status:res.status,message:m}}
     const j=await res.json();
     const txt=((j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[]).map(x=>x.text||'').join('');
